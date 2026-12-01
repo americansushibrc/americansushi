@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
   <meta name="theme-color" content="#1F1E1E">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -975,7 +978,7 @@ img {
             <span class="price-list-title">Variadas</span>
             <span class="price-list-separator"></span>
             <div class="price-list-price">
-              <span>$27.000</span>
+              <span>$28.000</span>
             </div>
           </div>
           <p class="price-list-description">Salmón, Langostinos, Kanikama, Atún y Vegetarianas</p>
@@ -1339,7 +1342,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // ===================================================================
   // Configuración y Precios de la Carta (Gestionados vía admin_sushi.py)
   const DEFAULT_CONFIG = {
-    configVersion: 'v_1796089385',
+    configVersion: 'v_1796090342',
     wpNumber: '5492944921155',
     instagram: '@american.sushi.brc',
     address: 'San Martín 86, Bariloche, Río Negro',
@@ -1493,9 +1496,72 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // ===================================================================
-  // 3. INICIALIZACIÓN
+  // 3. INICIALIZACIÓN & ACTUALIZACIÓN AUTOMÁTICA SIN CACHÉ
   // ===================================================================
+  try {
+    localStorage.removeItem('americanSushiConfig');
+    localStorage.removeItem('sushiConfig');
+  } catch (e) {}
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.getRegistrations()
+      .then(regs => regs.forEach(r => r.unregister()))
+      .catch(() => {});
+  }
+  if ('caches' in window) {
+    caches.keys()
+      .then(keys => keys.forEach(k => caches.delete(k)))
+      .catch(() => {});
+  }
+
   renderConfigInDOM();
+
+  async function syncLatestPrices() {
+    try {
+      const bust = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const resp = await fetch(`prices.json?nocache=${bust}`, {
+        cache: 'no-store',
+        headers: {
+          'Cache-Control': 'no-cache, no-store, must-revalidate',
+          'Pragma': 'no-cache',
+          'Expires': '0'
+        }
+      });
+      if (!resp.ok) return;
+
+      const remote = await resp.json();
+      if (remote && remote.prices) {
+        siteConfig.prices = Object.assign({}, siteConfig.prices, remote.prices);
+        renderConfigInDOM();
+
+        if (remote.configVersion && remote.configVersion !== DEFAULT_CONFIG.configVersion) {
+          const refreshKey = `as_cache_updated_${remote.configVersion}`;
+          if (!sessionStorage.getItem(refreshKey)) {
+            sessionStorage.setItem(refreshKey, '1');
+            // Fuerza al navegador a actualizar su caché local de index.html
+            fetch(window.location.pathname || './', { cache: 'reload' }).catch(() => {});
+            const url = new URL(window.location.href);
+            url.searchParams.set('v', remote.configVersion);
+            window.location.replace(url.toString());
+          }
+        }
+      }
+    } catch (e) {
+      // Silencioso en file:// o sin conexión
+    }
+  }
+
+  syncLatestPrices();
+
+  window.addEventListener('pageshow', () => {
+    syncLatestPrices();
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      syncLatestPrices();
+    }
+  });
 });
 </script>
 </body>

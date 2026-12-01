@@ -1,0 +1,18 @@
+{
+  "configVersion": "v_1796090342",
+  "updatedAt": "2026-11-30T22:59:04",
+  "prices": {
+    "p_12_var": 28000,
+    "p_12_prem": 31000,
+    "p_20_var": 42000,
+    "p_20_prem": 48000,
+    "p_30_var": 62000,
+    "p_30_prem": 72000,
+    "p_45_var": 94000,
+    "p_45_prem": 108000,
+    "p_hotrolls": 20000,
+    "burguer_price": 18000,
+    "p_rabas": 32000,
+    "p_empanadas": 9500
+  }
+}
